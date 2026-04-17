@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cold Outreach Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0c0c0c;color:#e8e3d8;min-height:100vh;padding:2rem 1rem}
+.wrap{max-width:800px;margin:0 auto}
+h1{font-size:1.4rem;font-weight:600;color:#f5f0e8;margin-bottom:.25rem}
+.sub{font-size:.8rem;color:#555;margin-bottom:2rem}
+label{display:block;font-size:.78rem;color:#888;margin-bottom:.4rem;font-weight:500;letter-spacing:.03em;text-transform:uppercase}
+textarea,input,select{width:100%;background:#141414;border:1px solid #252525;border-radius:8px;padding:.75rem 1rem;color:#e8e3d8;font-size:.85rem;font-family:inherit;outline:none;transition:border .15s}
+textarea:focus,input:focus,select:focus{border-color:#3a3a3a}
+textarea{resize:vertical;line-height:1.6}
+select option{background:#141414}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem}
+.field{margin-bottom:1.25rem}
+.btn{width:100%;background:#e8c87a;border:none;border-radius:8px;padding:.85rem;font-size:.9rem;font-weight:600;color:#0c0c0c;cursor:pointer;font-family:inherit;transition:opacity .15s;letter-spacing:.02em}
+.btn:hover{opacity:.9}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.out-box{margin-top:1.5rem;display:none}
+.out-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem}
+.out-title{font-size:.85rem;font-weight:500;color:#aaa}
+.copy-btn{background:none;border:1px solid #2a2a2a;border-radius:6px;padding:.3rem .9rem;font-size:.75rem;color:#888;cursor:pointer;font-family:inherit;transition:all .15s}
+.copy-btn:hover{border-color:#3a3a3a;color:#bbb}
+.copy-btn.ok{color:#6bcf7f;border-color:#2a4a2a}
+.out-content{background:#141414;border:1px solid #222;border-radius:10px;padding:1.25rem 1.4rem;font-size:.85rem;line-height:1.8;color:#d4cfc4;white-space:pre-wrap;min-height:180px}
+.out-content.streaming{border-color:#2a2200}
+.tabs{display:flex;gap:4px;margin-bottom:1.5rem;background:#141414;border:1px solid #1e1e1e;border-radius:8px;padding:4px}
+.tb{flex:1;background:none;border:none;border-radius:6px;padding:.5rem;font-size:.8rem;color:#666;cursor:pointer;font-family:inherit;transition:all .15s}
+.tb.on{background:#1e1e1e;color:#e8c87a;font-weight:500}
+.pane{display:none}
+.pane.on{display:block}
+.tip{font-size:.75rem;color:#444;margin-top:.4rem;line-height:1.5}
+.variants{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:1.5rem;display:none}
+.vcard{background:#141414;border:1px solid #222;border-radius:10px;padding:1rem 1.2rem;cursor:pointer;transition:border .15s}
+.vcard:hover{border-color:#3a3a3a}
+.vcard.sel{border-color:#e8c87a}
+.vtitle{font-size:.78rem;font-weight:600;color:#e8c87a;margin-bottom:.4rem}
+.vdesc{font-size:.75rem;color:#666;line-height:1.5}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #3a3a3a;border-top-color:#e8c87a;border-radius:50%;animation:spin .7s linear infinite;margin-right:.5rem;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.divider{border:none;border-top:1px solid #1a1a1a;margin:1.5rem 0}
+.badge{display:inline-block;font-size:.7rem;background:#1e1800;border:1px solid #3a2d00;color:#e8c87a;border-radius:4px;padding:.15rem .5rem;margin-left:.5rem;vertical-align:middle}
+.multi-wrap{display:none;margin-top:1rem}
+.multi-grid{display:grid;gap:.75rem}
+.gen-single,.gen-multi{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cold Outreach Generator <span class="badge">AI</span></h1>
+  <p class="sub">Paste any prospect info — job post, LinkedIn bio, website copy, ads — get a personalized outreach message instantly</p>
+
+  <div class="tabs">
+    <button class="tb on" onclick="swTab('single',this)">Single message</button>
+    <button class="tb" onclick="swTab('multi',this)">All formats at once</button>
+    <button class="tb" onclick="swTab('followup',this)">Follow-ups</button>
+    <button class="tb" onclick="swTab('dm',this)">Social DM</button>
+  </div>
+
+  <!-- SINGLE -->
+  <div class="pane on" id="pSingle">
+    <div class="field">
+      <label>Paste prospect info *</label>
+      <textarea id="s_info" rows="6" placeholder="Paste anything — job posting, LinkedIn profile, their website, their ad copy, a tweet, a product page... anything that describes them or what they're looking for."></textarea>
+      <p class="tip">The more you paste, the more personalized the message. Job posts work especially well.</p>
+    </div>
+    <div class="row">
+      <div>
+        <label>Your name</label>
+        <input id="s_name" type="text" placeholder="e.g. Alex">
+      </div>
+      <div>
+        <label>Your service / skill</label>
+        <input id="s_service" type="text" placeholder="e.g. copywriter, social media manager">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Outreach type</label>
+        <select id="s_type">
+          <option value="hiring">They're hiring / looking for someone</option>
+          <option value="ads">I saw their ads / website / content</option>
+          <option value="fan">I'm a fan / customer of theirs</option>
+          <option value="dm">Facebook / Instagram DM</option>
+          <option value="linkedin">LinkedIn DM</option>
+          <option value="cold_email">General cold email</option>
+        </select>
+      </div>
+      <div>
+        <label>Tone</label>
+        <select id="s_tone">
+          <option value="professional">Professional</option>
+          <option value="casual">Casual & friendly</option>
+          <option value="confident">Confident & direct</option>
+          <option value="enthusiastic">Enthusiastic</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Your portfolio / relevant experience (optional)</label>
+      <input id="s_portfolio" type="text" placeholder="e.g. I've written for Brand X and Brand Y, portfolio at...">
+    </div>
+    <button class="btn" id="s_btn" onclick="generate('single')">Generate outreach message</button>
+    <div class="out-box" id="s_out">
+      <div class="out-header">
+        <span class="out-title" id="s_label">Generated message</span>
+        <button class="copy-btn" id="s_copy" onclick="copyOut('s_result','s_copy')">Copy</button>
+      </div>
+      <div class="out-content" id="s_result"></div>
+    </div>
+  </div>
+
+  <!-- MULTI -->
+  <div class="pane" id="pMulti">
+    <div class="field">
+      <label>Paste prospect info *</label>
+      <textarea id="m_info" rows="6" placeholder="Paste the job posting, LinkedIn profile, website, ad, or any prospect info here..."></textarea>
+    </div>
+    <div class="row">
+      <div>
+        <label>Your name</label>
+        <input id="m_name" type="text" placeholder="e.g. Alex">
+      </div>
+      <div>
+        <label>Your service / skill</label>
+        <input id="m_service" type="text" placeholder="e.g. copywriter, social media manager">
+      </div>
+    </div>
+    <div class="field">
+      <label>Your portfolio / relevant experience (optional)</label>
+      <input id="m_portfolio" type="text" placeholder="e.g. I've written for Brand X, portfolio at...">
+    </div>
+    <button class="btn" id="m_btn" onclick="generate('multi')">Generate all 3 formats</button>
+    <div class="multi-wrap" id="m_wrap">
+      <div class="multi-grid" id="m_grid"></div>
+    </div>
+  </div>
+
+  <!-- FOLLOW UP -->
+  <div class="pane" id="pFollowup">
+    <div class="field">
+      <label>What was your original message about?</label>
+      <textarea id="f_context" rows="4" placeholder="e.g. I reached out about copywriting for their supplement brand, they didn't reply. OR paste your original message here."></textarea>
+    </div>
+    <div class="row">
+      <div>
+        <label>Your name</label>
+        <input id="f_name" type="text" placeholder="e.g. Alex">
+      </div>
+      <div>
+        <label>Follow-up number</label>
+        <select id="f_num">
+          <option value="1">Follow-up #1 (first nudge)</option>
+          <option value="2">Follow-up #2 (second nudge)</option>
+          <option value="3">Follow-up #3 (final check-in)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Platform</label>
+        <select id="f_platform">
+          <option value="email">Email</option>
+          <option value="dm">Social DM</option>
+          <option value="linkedin">LinkedIn</option>
+        </select>
+      </div>
+      <div>
+        <label>Tone</label>
+        <select id="f_tone">
+          <option value="casual">Casual & friendly</option>
+          <option value="professional">Professional</option>
+          <option value="confident">Confident & direct</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" id="f_btn" onclick="generate('followup')">Generate follow-up</button>
+    <div class="out-box" id="f_out">
+      <div class="out-header">
+        <span class="out-title" id="f_label">Follow-up message</span>
+        <button class="copy-btn" id="f_copy" onclick="copyOut('f_result','f_copy')">Copy</button>
+      </div>
+      <div class="out-content" id="f_result"></div>
+    </div>
+  </div>
+
+  <!-- DM -->
+  <div class="pane" id="pDm">
+    <div class="field">
+      <label>Paste the post or description they made *</label>
+      <textarea id="d_info" rows="5" placeholder="Paste their Facebook group post, Instagram bio, tweet, LinkedIn post — whatever they wrote that you want to respond to..."></textarea>
+    </div>
+    <div class="row">
+      <div>
+        <label>Your name</label>
+        <input id="d_name" type="text" placeholder="e.g. Alex">
+      </div>
+      <div>
+        <label>Your service / skill</label>
+        <input id="d_service" type="text" placeholder="e.g. copywriter, video editor">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Platform</label>
+        <select id="d_platform">
+          <option value="Facebook group">Facebook group post</option>
+          <option value="Instagram">Instagram DM</option>
+          <option value="Twitter/X">Twitter/X DM</option>
+          <option value="LinkedIn">LinkedIn DM</option>
+          <option value="Slack community">Slack community</option>
+        </select>
+      </div>
+      <div>
+        <label>Your portfolio link (optional)</label>
+        <input id="d_portfolio" type="text" placeholder="Your portfolio or sample link">
+      </div>
+    </div>
+    <button class="btn" id="d_btn" onclick="generate('dm')">Generate DM</button>
+    <div class="out-box" id="d_out">
+      <div class="out-header">
+        <span class="out-title">Generated DM</span>
+        <button class="copy-btn" id="d_copy" onclick="copyOut('d_result','d_copy')">Copy</button>
+      </div>
+      <div class="out-content" id="d_result"></div>
+    </div>
+  </div>
+
+</div>
+<script>
+function swTab(tab,btn){
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  const map={single:'pSingle',multi:'pMulti',followup:'pFollowup',dm:'pDm'};
+  Object.values(map).forEach(id=>document.getElementById(id).classList.remove('on'));
+  document.getElementById(map[tab]).classList.add('on');
+}
+
+function copyOut(resultId, btnId){
+  const text=document.getElementById(resultId).innerText;
+  navigator.clipboard.writeText(text).then(()=>{
+    const b=document.getElementById(btnId);
+    b.textContent='Copied!';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copy';b.classList.remove('ok');},2000);
+  });
+}
+
+function setLoading(btnId, loading){
+  const b=document.getElementById(btnId);
+  if(loading){b.disabled=true;b.innerHTML='<span class="spinner"></span>Generating...';}
+  else{b.disabled=false;b.innerHTML=b.dataset.orig||'Generate';}
+}
+
+function buildPrompt(type, data){
+  const templates=`
+TEMPLATE RULES (from proven freelancer playbooks):
+- Personalize using specific details from the prospect info
+- Keep cold outreach SHORT and punchy — under 100 words usually works best
+- End with a single question to maximize response rate
+- For DMs: casual tone, use their name, mention relevant experience, link portfolio
+- For emails: slightly more formal, include subject line if email
+- NEVER sound like a generic pitch — reference something specific about them
+- The "hiring/looking for" template: mention where you saw them, state your service, offer to help, share portfolio, end with question
+- The "saw your content" template: compliment something specific, ask if they need writing/service help, offer samples
+- The "fan letter" template: mention you use/follow them, offer a testimonial, then mention your services
+- Always follow up 2-3 times if no reply, spaced 1-2 weeks apart
+`;
+
+  if(type==='single'){
+    const typeMap={
+      hiring:'They posted a job or are looking for someone like you',
+      ads:'You saw their ads, website, content, or products',
+      fan:'You are a fan or customer of theirs',
+      dm:'A short social media DM',
+      linkedin:'A LinkedIn DM',
+      cold_email:'A cold email outreach'
+    };
+    return `You are a world-class freelance copywriter who helps people write personalized cold outreach messages. Write a highly personalized ${typeMap[data.type]} outreach message.
+
+PROSPECT INFO (paste from job post, LinkedIn, website, etc.):
+${data.info}
+
+YOUR DETAILS:
+- Your name: ${data.name||'[Your Name]'}
+- Your service/skill: ${data.service||'copywriter'}
+- Portfolio/experience: ${data.portfolio||'not provided'}
+- Tone: ${data.tone}
+- Outreach type: ${data.type==='hiring'?'Email (they are hiring, you are reaching out directly — NOT applying on the platform)':data.type}
+
+${templates}
+
+Write ONLY the message — no explanations, no commentary before or after. If it's an email, include a subject line first labeled "Subject:". Make it personalized, punchy, and end with a question. Use specific details from their info.`;
+  }
+
+  if(type==='multi'){
+    return `You are a world-class freelance copywriter. Based on the prospect info below, write THREE different versions of a cold outreach message for the same prospect — one email, one short DM, and one LinkedIn message. Each should be personalized and distinct in style.
+
+PROSPECT INFO:
+${data.info}
+
+YOUR DETAILS:
+- Your name: ${data.name||'[Your Name]'}
+- Your service/skill: ${data.service||'copywriter'}
+- Portfolio/experience: ${data.portfolio||'not provided'}
+
+${templates}
+
+Format your response EXACTLY like this (use these exact headers):
+---EMAIL---
+(subject line on first line labeled "Subject:", then the email body)
+
+---DM---
+(short casual social media DM, under 60 words)
+
+---LINKEDIN---
+(professional LinkedIn message, 50-80 words)
+
+Write only the messages with these headers. No extra commentary.`;
+  }
+
+  if(type==='followup'){
+    const numMap={1:'first follow-up (friendly nudge, keep it very short, end with a question)',2:'second follow-up (even shorter, casual, just checking in)',3:'third and final follow-up (last check-in, no pressure, leave the door open)'};
+    return `You are a world-class freelance copywriter. Write a ${numMap[data.num]} message for a freelancer who already reached out but got no reply.
+
+CONTEXT OF ORIGINAL OUTREACH:
+${data.context}
+
+YOUR DETAILS:
+- Your name: ${data.name||'[Your Name]'}
+- Platform: ${data.platform}
+- Tone: ${data.tone}
+
+RULES:
+- Follow-ups should be SHORT — 2-4 sentences max
+- Never sound desperate or annoying
+- End with a single question
+- Be human and friendly
+- Successful freelancers follow up 2-3 times — many $4,000+ gigs came from a follow-up that almost wasn't sent
+
+Write ONLY the follow-up message, no commentary.`;
+  }
+
+  if(type==='dm'){
+    return `You are a world-class freelance copywriter who helps people write personalized social media DMs. Write a short, personalized, casual DM for someone responding to a prospect's post on ${data.platform}.
+
+THEIR POST / INFO:
+${data.info}
+
+YOUR DETAILS:
+- Your name: ${data.name||'[Your Name]'}
+- Your service/skill: ${data.service||'copywriter'}
+- Portfolio link: ${data.portfolio||'[portfolio link]'}
+
+RULES:
+- Keep it under 70 words
+- Sound like a real person, not a pitch robot
+- Mention something specific from their post
+- State your relevant experience or niche
+- Include portfolio link naturally
+- End with a question or offer
+
+Write ONLY the DM message.`;
+  }
+}
+
+async function generate(type){
+  let data={},btnId,outId,resultId;
+
+  if(type==='single'){
+    data={info:document.getElementById('s_info').value,name:document.getElementById('s_name').value,service:document.getElementById('s_service').value,type:document.getElementById('s_type').value,tone:document.getElementById('s_tone').value,portfolio:document.getElementById('s_portfolio').value};
+    btnId='s_btn';outId='s_out';resultId='s_result';
+    if(!data.info.trim()){alert('Please paste some prospect info first!');return;}
+  } else if(type==='multi'){
+    data={info:document.getElementById('m_info').value,name:document.getElementById('m_name').value,service:document.getElementById('m_service').value,portfolio:document.getElementById('m_portfolio').value};
+    btnId='m_btn';outId='m_wrap';resultId=null;
+    if(!data.info.trim()){alert('Please paste some prospect info first!');return;}
+  } else if(type==='followup'){
+    data={context:document.getElementById('f_context').value,name:document.getElementById('f_name').value,num:document.getElementById('f_num').value,platform:document.getElementById('f_platform').value,tone:document.getElementById('f_tone').value};
+    btnId='f_btn';outId='f_out';resultId='f_result';
+    if(!data.context.trim()){alert('Please describe your original outreach first!');return;}
+  } else if(type==='dm'){
+    data={info:document.getElementById('d_info').value,name:document.getElementById('d_name').value,service:document.getElementById('d_service').value,platform:document.getElementById('d_platform').value,portfolio:document.getElementById('d_portfolio').value};
+    btnId='d_btn';outId='d_out';resultId='d_result';
+    if(!data.info.trim()){alert('Please paste their post or info first!');return;}
+  }
+
+  const origText=document.getElementById(btnId).textContent;
+  document.getElementById(btnId).dataset.orig=origText;
+  setLoading(btnId,true);
+
+  const prompt=buildPrompt(type,data);
+
+  if(type==='multi'){
+    document.getElementById('m_wrap').style.display='none';
+    document.getElementById('m_grid').innerHTML='';
+  } else {
+    document.getElementById(outId).style.display='block';
+    document.getElementById(resultId).textContent='';
+    document.getElementById(resultId).classList.add('streaming');
+  }
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        stream:true,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+
+    const reader=res.body.getReader();
+    const dec=new TextDecoder();
+    let full='';
+
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      const chunk=dec.decode(value);
+      const lines=chunk.split('\n');
+      for(const line of lines){
+        if(line.startsWith('data: ')){
+          const d=line.slice(6);
+          if(d==='[DONE]')continue;
+          try{
+            const j=JSON.parse(d);
+            if(j.type==='content_block_delta'&&j.delta?.text){
+              full+=j.delta.text;
+              if(type==='multi'){
+                renderMulti(full);
+              } else {
+                document.getElementById(resultId).textContent=full;
+              }
+            }
+          }catch(e){}
+        }
+      }
+    }
+
+    if(type==='multi'){
+      renderMulti(full,true);
+      document.getElementById('m_wrap').style.display='block';
+    } else {
+      document.getElementById(resultId).classList.remove('streaming');
+    }
+
+  }catch(err){
+    if(type!=='multi')document.getElementById(resultId).textContent='Error generating message. Please try again.';
+    console.error(err);
+  }
+
+  setLoading(btnId,false);
+}
+
+function renderMulti(text, final=false){
+  const emailMatch=text.match(/---EMAIL---\s*([\s\S]*?)(?=---DM---|---LINKEDIN---|$)/);
+  const dmMatch=text.match(/---DM---\s*([\s\S]*?)(?=---EMAIL---|---LINKEDIN---|$)/);
+  const liMatch=text.match(/---LINKEDIN---\s*([\s\S]*?)(?=---EMAIL---|---DM---|$)/);
+
+  const sections=[
+    {key:'email',label:'Email',icon:'✉',content:emailMatch?emailMatch[1].trim():''},
+    {key:'dm',label:'Social DM',icon:'💬',content:dmMatch?dmMatch[1].trim():''},
+    {key:'linkedin',label:'LinkedIn',icon:'🔗',content:liMatch?liMatch[1].trim():''}
+  ].filter(s=>s.content);
+
+  if(!sections.length)return;
+
+  document.getElementById('m_wrap').style.display='block';
+  document.getElementById('m_grid').innerHTML=sections.map(s=>`
+    <div style="background:#141414;border:1px solid #222;border-radius:10px;padding:1.1rem 1.25rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <span style="font-size:.8rem;font-weight:600;color:#e8c87a">${s.icon} ${s.label}</span>
+        <button class="copy-btn" id="mc_${s.key}" onclick="copyText('${s.key}_content','mc_${s.key}')">Copy</button>
+      </div>
+      <div style="font-size:.82rem;color:#c8c3b8;line-height:1.8;white-space:pre-wrap;background:#0f0f0f;border-radius:6px;padding:.85rem 1rem" id="${s.key}_content">${s.content}</div>
+    </div>`).join('');
+}
+
+function copyText(contentId, btnId){
+  const text=document.getElementById(contentId).innerText;
+  navigator.clipboard.writeText(text).then(()=>{
+    const b=document.getElementById(btnId);
+    b.textContent='Copied!';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copy';b.classList.remove('ok');},2000);
+  });
+}
+</script>
+</body>
+</html>
