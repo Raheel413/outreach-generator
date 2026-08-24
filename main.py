@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import socket
 from urllib.parse import urlparse
 
-import requests
 from bs4 import BeautifulSoup
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, HttpUrl
@@ -67,17 +67,30 @@ def _ensure_public_http_url(url: str) -> None:
 
 def _scrape_homepage(url: str) -> tuple[str, str]:
     _ensure_public_http_url(url)
-    try:
-        response = requests.get(
-            url,
-            timeout=10,
-            headers={"User-Agent": "Mozilla/5.0 (OutreachGeneratorBot)"},
-        )
-        response.raise_for_status()
-    except requests.RequestException as exc:
-        raise HTTPException(status_code=400, detail="Unable to fetch company URL.") from exc
+    parsed = urlparse(url)
+    host = parsed.hostname
+    if not host:
+        raise HTTPException(status_code=422, detail="Company URL must include a valid hostname.")
 
-    soup = BeautifulSoup(response.text, "html.parser")
+    scheme = parsed.scheme.lower()
+    port = parsed.port or (443 if scheme == "https" else 80)
+    connection_cls = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+
+    connection: http.client.HTTPConnection | http.client.HTTPSConnection | None = None
+    try:
+        connection = connection_cls(host, port=port, timeout=10)
+        connection.request("GET", "/", headers={"User-Agent": "Mozilla/5.0 (OutreachGeneratorBot)"})
+        response = connection.getresponse()
+        if response.status >= 400:
+            raise HTTPException(status_code=400, detail="Unable to fetch company URL.")
+        body = response.read().decode("utf-8", errors="replace")
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail="Unable to fetch company URL.") from exc
+    finally:
+        if connection is not None:
+            connection.close()
+
+    soup = BeautifulSoup(body, "html.parser")
     title = soup.title.string.strip() if soup.title and soup.title.string else ""
     description = (
         _meta_content(soup, {"name": "description"})
