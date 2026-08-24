@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ipaddress
+import socket
 from urllib.parse import urlparse
 
 import requests
@@ -35,7 +37,36 @@ def _meta_content(soup: BeautifulSoup, attrs: dict[str, str]) -> str | None:
     return cleaned or None
 
 
+def _ensure_public_http_url(url: str) -> None:
+    parsed = urlparse(url)
+    host = parsed.hostname
+    if not host:
+        raise HTTPException(status_code=422, detail="Company URL must include a valid hostname.")
+
+    if host.lower() == "localhost":
+        raise HTTPException(status_code=422, detail="Localhost URLs are not allowed.")
+
+    try:
+        host_ip = ipaddress.ip_address(host)
+        if not host_ip.is_global:
+            raise HTTPException(status_code=422, detail="Non-public IP addresses are not allowed.")
+    except ValueError:
+        pass
+
+    try:
+        resolved = socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise HTTPException(status_code=422, detail="Unable to resolve company hostname.") from exc
+
+    for _, _, _, _, sockaddr in resolved:
+        candidate = sockaddr[0]
+        candidate_ip = ipaddress.ip_address(candidate)
+        if not candidate_ip.is_global:
+            raise HTTPException(status_code=422, detail="Resolved hostname must map to a public IP address.")
+
+
 def _scrape_homepage(url: str) -> tuple[str, str]:
+    _ensure_public_http_url(url)
     try:
         response = requests.get(
             url,
@@ -93,4 +124,3 @@ def generate_outreach(payload: OutreachRequest) -> OutreachResponse:
         description=description,
         email_draft=email_draft,
     )
-
